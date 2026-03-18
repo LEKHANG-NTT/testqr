@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Art Ultimate | All-in-One Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; color: #0f172a; }
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.4); }
+        .tab-btn.active { background: white; shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1); color: #4f46e5; font-weight: 700; }
+        #canvas-container { position: relative; display: inline-block; }
+        #bg-preview { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 2rem; z-index: 0; display: none; }
+        #canvas { position: relative; z-index: 1; }
+    </style>
+</head>
+<body class="min-h-screen py-8 px-4">
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <div class="lg:col-span-7 space-y-6">
+            <header class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-700 text-indigo-600">QR Art <span class="text-slate-900 font-400 text-xl">Ultimate</span></h1>
+                <div class="flex gap-2">
+                    <button onclick="reStyleOldQR()" class="px-4 py-2 bg-indigo-50 text-indigo-700 rounded-full text-xs font-bold hover:bg-indigo-100 transition-all">📸 RE-STYLE MÃ CŨ</button>
+                </div>
+            </header>
+
+            <div class="flex p-1 bg-slate-200 rounded-2xl w-full">
+                <button onclick="switchTab('url')" id="tab-url" class="tab-btn active flex-1 py-3 text-sm rounded-xl transition-all">Link/Text</button>
+                <button onclick="switchTab('wifi')" id="tab-wifi" class="tab-btn flex-1 py-3 text-sm rounded-xl transition-all">Wi-Fi</button>
+                <button onclick="switchTab('vcard')" id="tab-vcard" class="tab-btn flex-1 py-3 text-sm rounded-xl transition-all">Card</button>
+            </div>
+
+            <div class="glass p-6 rounded-[2rem] shadow-sm space-y-4">
+                <div id="input-url" class="space-y-3">
+                    <div class="flex justify-between">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Nội dung</label>
+                        <button onclick="shortenLink()" class="text-xs text-indigo-600 font-semibold hover:underline">Rút gọn & Track ⚡</button>
+                    </div>
+                    <input type="text" id="data-url" placeholder="https://..." class="w-full px-5 py-4 rounded-2xl bg-white border border-slate-200 focus:ring-2 focus:ring-indigo-400 outline-none shadow-sm">
+                </div>
+
+                <div id="input-wifi" class="hidden grid grid-cols-2 gap-3">
+                    <input type="text" id="wifi-ssid" placeholder="Tên Wi-Fi" class="px-5 py-4 rounded-2xl bg-white border border-slate-200 outline-none">
+                    <input type="text" id="wifi-pass" placeholder="Mật khẩu" class="px-5 py-4 rounded-2xl bg-white border border-slate-200 outline-none">
+                    <select id="wifi-type" class="col-span-2 px-5 py-4 rounded-2xl bg-white border border-slate-200 outline-none">
+                        <option value="WPA">WPA/WPA2</option>
+                        <option value="WEP">WEP</option>
+                        <option value="">Không bảo mật</option>
+                    </select>
+                </div>
+
+                <div id="input-vcard" class="hidden grid grid-cols-2 gap-3">
+                    <input type="text" id="vc-name" placeholder="Họ tên" class="px-5 py-4 rounded-2xl bg-white border border-slate-200 outline-none">
+                    <input type="text" id="vc-tel" placeholder="Số điện thoại" class="px-5 py-4 rounded-2xl bg-white border border-slate-200 outline-none">
+                    <input type="email" id="vc-email" placeholder="Email" class="col-span-2 px-5 py-4 rounded-2xl bg-white border border-slate-200 outline-none">
+                </div>
+            </div>
+
+            <div class="glass p-6 rounded-[2rem] shadow-sm space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-3">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Tùy chỉnh màu</label>
+                        <div class="flex items-center gap-4">
+                            <input type="color" id="color-1" value="#4f46e5" class="h-12 w-12 rounded-lg cursor-pointer bg-transparent">
+                            <input type="color" id="color-2" value="#4f46e5" class="h-12 w-12 rounded-lg cursor-pointer bg-transparent">
+                            <select id="grad-dir" onchange="update()" class="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-200 text-sm outline-none">
+                                <option value="0">Hướng Ngang</option>
+                                <option value="1.57">Hướng Dọc</option>
+                                <option value="0.78">Chéo 45°</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Kiểu dáng</label>
+                        <select id="dots-type" onchange="update()" class="w-full px-4 py-3 rounded-xl bg-white border border-slate-200 text-sm outline-none">
+                            <option value="rounded">Mềm mại (Rounded)</option>
+                            <option value="extra-rounded">Siêu tròn</option>
+                            <option value="dots">Chấm nhỏ</option>
+                            <option value="square">Cổ điển (Vuông)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-slate-100">
+                    <div class="space-y-3">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Logo / Icon</label>
+                        <div class="flex gap-2 items-center">
+                            <input type="file" id="logo-file" accept="image/*" class="text-xs cursor-pointer">
+                            <button id="remove-logo" type="button" class="px-2 py-1 bg-red-100 text-red-600 rounded text-xs font-bold hover:bg-red-200">Xóa logo</button>
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        <label class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Invisible Mode (Ẩn trên ảnh)</label>
+                        <input type="file" id="bg-file" accept="image/*" class="text-xs cursor-pointer">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col items-center">
+            <div class="sticky top-8 w-full space-y-6 flex flex-col items-center">
+                <div id="canvas-container" class="bg-white p-4 rounded-[3rem] shadow-2xl">
+                    <img id="bg-preview" src="">
+                    <div id="canvas"></div>
+                </div>
+
+                <div class="w-full max-w-sm space-y-3">
+                    <button onclick="download()" class="w-full py-5 bg-indigo-600 text-white rounded-[1.5rem] font-bold shadow-xl hover:bg-indigo-700 transition-all transform active:scale-95">
+                        TẢI MÃ QR (PNG)
+                    </button>
+                    <div id="reader" style="width: 300px; display:none;" class="rounded-xl overflow-hidden mt-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        let currentTab = 'url';
+        const qrCode = new QRCodeStyling({
+            width: 300, height: 300,
+            data: "https://qr-art.pro",
+            image: "",
+            dotsOptions: { type: "rounded", color: "#4f46e5" },
+            backgroundOptions: { color: "transparent" },
+            imageOptions: { margin: 5, imageSize: 0.4 },
+            cornersSquareOptions: { type: "extra-rounded", color: "#4f46e5" }
+        });
+        qrCode.append(document.getElementById("canvas"));
+
+        function resetInputs(tab) {
+            if(tab === 'url') {
+                document.getElementById('data-url').value = '';
+            } else if(tab === 'wifi') {
+                document.getElementById('wifi-ssid').value = '';
+                document.getElementById('wifi-pass').value = '';
+                document.getElementById('wifi-type').value = 'WPA';
+            } else if(tab === 'vcard') {
+                document.getElementById('vc-name').value = '';
+                document.getElementById('vc-tel').value = '';
+                document.getElementById('vc-email').value = '';
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            document.getElementById('input-url').style.display = tab === 'url' ? 'block' : 'none';
+            document.getElementById('input-wifi').style.display = tab === 'wifi' ? 'grid' : 'none';
+            document.getElementById('input-vcard').style.display = tab === 'vcard' ? 'grid' : 'none';
+            resetInputs(tab);
+            setTimeout(() => {
+                // Autofocus input đầu tiên của tab
+                if(tab === 'url') document.getElementById('data-url').focus();
+                if(tab === 'wifi') document.getElementById('wifi-ssid').focus();
+                if(tab === 'vcard') document.getElementById('vc-name').focus();
+            }, 100);
+            update();
+        }
+
+        function update() {
+            let finalData = "";
+            if(currentTab === 'url') finalData = document.getElementById('data-url').value || "https://qr-art.pro";
+            if(currentTab === 'wifi') {
+                const ssid = document.getElementById('wifi-ssid').value;
+                const pass = document.getElementById('wifi-pass').value;
+                const type = document.getElementById('wifi-type').value;
+                finalData = `WIFI:S:${ssid};T:${type};P:${pass};;`;
+            }
+            if(currentTab === 'vcard') {
+                const name = document.getElementById('vc-name').value;
+                const tel = document.getElementById('vc-tel').value;
+                const email = document.getElementById('vc-email').value;
+                finalData = `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nTEL:${tel}\nEMAIL:${email}\nEND:VCARD`;
+            }
+
+            const c1 = document.getElementById('color-1').value;
+            const c2 = document.getElementById('color-2').value;
+            const rotation = parseFloat(document.getElementById('grad-dir').value);
+            const dotsType = document.getElementById('dots-type').value;
+
+            qrCode.update({
+                data: finalData,
+                dotsOptions: {
+                    type: dotsType,
+                    gradient: c1 === c2 ? null : { type: "linear", rotation: rotation, colorStops: [{ offset: 0, color: c1 }, { offset: 1, color: c2 }] },
+                    color: c1 === c2 ? c1 : null
+                },
+                cornersSquareOptions: { type: dotsType === 'square' ? 'square' : 'extra-rounded', color: c1 },
+                image: qrCode._options?.image || ""
+            });
+        }
+
+        // 1. Rút gọn link (Sử dụng API TinyURL - Miễn phí không cần Key)
+        async function shortenLink() {
+            const urlInput = document.getElementById('data-url');
+            if(!urlInput.value) return alert("Nhập link trước!");
+            const res = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(urlInput.value)}`);
+            urlInput.value = await res.text();
+            update();
+            alert("Đã rút gọn link giúp mã QR đẹp hơn!");
+        }
+
+        // 2. Invisible Mode (Ẩn trên ảnh)
+        document.getElementById('bg-file').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const img = document.getElementById('bg-preview');
+            if(file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    img.src = event.target.result;
+                    img.style.display = 'block';
+                    document.getElementById('canvas').style.opacity = "0.7";
+                };
+                reader.readAsDataURL(file);
+            } else {
+                img.src = '';
+                img.style.display = 'none';
+                document.getElementById('canvas').style.opacity = "1";
+            }
+        });
+
+        // 3. Re-style mã cũ
+        async function reStyleOldQR() {
+            const readerDiv = document.getElementById('reader');
+            readerDiv.style.display = 'block';
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const hasCamera = devices.some(device => device.kind === 'videoinput');
+                if(!hasCamera) throw new Error('Không tìm thấy camera!');
+                const html5QrCode = new Html5Qrcode("reader");
+                html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 },
+                    (decodedText) => {
+                        document.getElementById('data-url').value = decodedText;
+                        switchTab('url');
+                        html5QrCode.stop();
+                        readerDiv.style.display = 'none';
+                        alert("Đã nhận diện mã cũ! Hãy chọn màu mới để Re-style.");
+                    },
+                    (err) => {}
+                );
+            } catch(e) {
+                readerDiv.style.display = 'none';
+                alert('Không thể truy cập camera: ' + e.message);
+            }
+        }
+
+        // Logo & Download
+
+        document.getElementById('logo-file').addEventListener('change', (e) => {
+            const reader = new FileReader();
+            reader.onload = () => qrCode.update({ image: reader.result });
+            reader.readAsDataURL(e.target.files[0]);
+        });
+        document.getElementById('remove-logo').addEventListener('click', () => {
+            qrCode.update({ image: '' });
+        });
+
+        function download() {
+            // Disable nếu không có dữ liệu hợp lệ (ví dụ: tất cả input rỗng)
+            let valid = false;
+            if(currentTab === 'url' && document.getElementById('data-url').value.trim()) valid = true;
+            if(currentTab === 'wifi' && document.getElementById('wifi-ssid').value.trim()) valid = true;
+            if(currentTab === 'vcard' && document.getElementById('vc-name').value.trim()) valid = true;
+            if(!valid) {
+                alert('Vui lòng nhập dữ liệu trước khi tải mã QR!');
+                return;
+            }
+            qrCode.download({ name: "qr-art-ultimate", extension: "png" });
+        }
+
+        document.querySelectorAll('input').forEach(i => i.addEventListener('input', update));
+    </script>
+</body>
+</html>
